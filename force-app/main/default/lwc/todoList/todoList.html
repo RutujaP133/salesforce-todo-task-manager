@@ -1,0 +1,331 @@
+
+<template>
+    <main class="app-shell">
+
+        <!-- Loading Spinner -->
+        <template if:true={isLoading}>
+            <div class="loading-overlay">
+                <lightning-spinner
+                    alternative-text="Loading tasks"
+                    size="medium"
+                    variant="brand">
+                </lightning-spinner>
+            </div>
+        </template>
+
+        <!-- Dashboard Header -->
+        <header class="hero">
+            <div>
+                <p class="eyebrow">PERSONAL PRODUCTIVITY</p>
+                <h1>My To-Do List</h1>
+                <p class="hero-subtitle">
+                    Organize your day. Achieve your goals.
+                </p>
+            </div>
+
+            <div class="hero-icon">
+                <lightning-icon
+                    icon-name="standard:task"
+                    size="large"
+                    alternative-text="Tasks">
+                </lightning-icon>
+            </div>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary-grid">
+
+            <article class="summary-card total-card">
+                <div class="summary-icon">
+                    <lightning-icon
+                        icon-name="utility:apps"
+                        size="small">
+                    </lightning-icon>
+                </div>
+                <div class="summary-copy">
+                    <p>Total Tasks</p>
+                    <strong>{totalTasks}</strong>
+                </div>
+            </article>
+
+            <article class="summary-card active-card">
+                <div class="summary-icon">
+                    <lightning-icon
+                        icon-name="utility:clock"
+                        size="small">
+                    </lightning-icon>
+                </div>
+                <div class="summary-copy">
+                    <p>Active Tasks</p>
+                    <strong>{activeTasks}</strong>
+                </div>
+            </article>
+
+            <article class="summary-card completed-card">
+                <div class="summary-icon">
+                    <lightning-icon
+                        icon-name="utility:check"
+                        size="small">
+                    </lightning-icon>
+                </div>
+                <div class="summary-copy">
+                    <p>Completed</p>
+                    <strong>{completedTasks}</strong>
+                </div>
+            </article>
+
+        </section>
+
+        <!-- Create Task Form -->
+        <section class="panel create-panel">
+
+            <div class="panel-heading">
+                <div>
+                    <p class="section-eyebrow">QUICK CAPTURE</p>
+                    <h2>Create a New Task</h2>
+                    <p class="panel-description">
+                        Add a task and keep your work organized.
+                    </p>
+                </div>
+
+                <span class="new-chip">NEW TASK</span>
+            </div>
+
+            <div class="form-grid">
+
+                <lightning-input
+                    label="Task Name"
+                    name="taskName"
+                    value={taskName}
+                    onchange={handleInputChange}
+                    placeholder="Enter your task"
+                    required>
+                </lightning-input>
+
+                <lightning-combobox
+                    label="Priority"
+                    name="priority"
+                    value={priority}
+                    options={priorityOptions}
+                    onchange={handleInputChange}>
+                </lightning-combobox>
+
+                <lightning-input
+                    type="date"
+                    label="Due Date"
+                    name="dueDate"
+                    value={dueDate}
+                    onchange={handleInputChange}>
+                </lightning-input>
+
+            </div>
+
+            <lightning-textarea
+                label="Description"
+                name="description"
+                value={description}
+                onchange={handleInputChange}
+                placeholder="Write a short description...">
+            </lightning-textarea>
+
+            <div class="form-footer">
+                <p class="helper-text">
+                    Stay focused. One task at a time.
+                </p>
+
+                <button
+                    type="button"
+                    class="primary-button"
+                    onclick={handleCreateTask}
+                    disabled={isLoading}>
+
+                    <lightning-icon
+                        icon-name="utility:add"
+                        size="x-small">
+                    </lightning-icon>
+
+                    Add Task
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Task List -->
+        <section class="panel tasks-panel">
+
+            <div class="tasks-heading">
+
+                <div>
+                    <p class="section-eyebrow">YOUR WORKSPACE</p>
+                    <h2>My Tasks</h2>
+                    <p class="panel-description">
+                        Manage your daily activities.
+                    </p>
+                </div>
+
+                <div class="task-toolbar">
+
+                    <!-- Refresh Button -->
+                    <button
+                        type="button"
+                        class="refresh-button"
+                        onclick={handleRefresh}
+                        disabled={isLoading}>
+
+                        <lightning-icon
+                            icon-name="utility:refresh"
+                            size="x-small">
+                        </lightning-icon>
+
+                        Refresh
+                    </button>
+
+                    <!-- Status Filter -->
+                    <div class="filter-control">
+                        <lightning-combobox
+                            label="Filter by Status"
+                            value={statusFilter}
+                            options={statusFilterOptions}
+                            onchange={handleFilterChange}>
+                        </lightning-combobox>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Display Tasks -->
+            <template if:true={hasTasks}>
+
+                <div class="task-list">
+
+                    <template
+                        for:each={filteredTasks}
+                        for:item="task">
+
+                        <article
+                            key={task.Id}
+                            class="task-card">
+
+                            <div class="task-content">
+
+                                <div class="task-title-row">
+
+                                    <h3>{task.Name}</h3>
+
+                                    <span class={task.priorityClass}>
+                                        {task.Priority__c}
+                                    </span>
+
+                                </div>
+
+                                <template if:true={task.Description__c}>
+                                    <p class="task-description">
+                                        {task.Description__c}
+                                    </p>
+                                </template>
+
+                                <div class="task-meta">
+
+                                    <span class={task.statusClass}>
+                                        {task.Status__c}
+                                    </span>
+
+                                    <template if:true={task.Due_Date__c}>
+
+                                        <span class="due-date">
+
+                                            <lightning-icon
+                                                icon-name="utility:event"
+                                                size="xx-small">
+                                            </lightning-icon>
+
+                                            <lightning-formatted-date-time
+                                                value={task.Due_Date__c}
+                                                year="numeric"
+                                                month="short"
+                                                day="2-digit">
+                                            </lightning-formatted-date-time>
+
+                                        </span>
+
+                                    </template>
+
+                                </div>
+
+                            </div>
+
+                            <!-- Task Action Buttons -->
+                            <div class="task-actions">
+
+                                <template if:false={task.isCompleted}>
+
+                                    <button
+                                        type="button"
+                                        class="action-button complete-button"
+                                        data-id={task.Id}
+                                        onclick={handleComplete}
+                                        disabled={isLoading}>
+
+                                        <lightning-icon
+                                            icon-name="utility:check"
+                                            size="xx-small">
+                                        </lightning-icon>
+
+                                        Complete
+                                    </button>
+
+                                </template>
+
+                                <button
+                                    type="button"
+                                    class="action-button delete-button"
+                                    data-id={task.Id}
+                                    onclick={handleDelete}
+                                    disabled={isLoading}>
+
+                                    <lightning-icon
+                                        icon-name="utility:delete"
+                                        size="xx-small">
+                                    </lightning-icon>
+
+                                    Delete
+                                </button>
+
+                            </div>
+
+                        </article>
+
+                    </template>
+
+                </div>
+
+            </template>
+
+            <!-- Empty State -->
+            <template if:false={hasTasks}>
+
+                <div class="empty-state">
+
+                    <lightning-icon
+                        icon-name="utility:check"
+                        size="large">
+                    </lightning-icon>
+
+                    <h3>All Clear!</h3>
+
+                    <p>{emptyMessage}</p>
+
+                </div>
+
+            </template>
+
+        </section>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            Built with Salesforce Lightning Web Components
+        </footer>
+
+    </main>
+</template>
